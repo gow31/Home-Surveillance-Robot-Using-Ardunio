@@ -1,0 +1,97 @@
+#include "DHT.h" #define DHT11PIN 8
+#define DHTTYPE DHT11
+
+
+DHT dht(DHT11PIN, DHTTYPE);
+
+
+int leftMotorPin1 = 2; // Connect to the input 1 of the left motor driver int leftMotorPin2 = 3; // Connect to the input 2 of the left motor driver int rightMotorPin1 = 4;// Connect to the input 1 of the right motor driver int rightMotorPin2 = 5;// Connect to the input 2 of the right motor driver int trigPin = 7; 
+int echoPin = 6;
+const int sensorPin = A0;// Analog pin connected to the sensor
+const int threshold = 500; // Threshold value for gas detection 
+const int buzz = 11; 
+void moveForward(void);
+void moveBackward(void); void turnLeft(void); 
+void turnRight(void); 
+void stopMotors(void);
+
+
+void setup() {
+// Set motor control pins as outputs 
+pinMode(leftMotorPin1, OUTPUT);
+pinMode(leftMotorPin2, OUTPUT);
+pinMode(rightMotorPin1, OUTPUT); 
+pinMode(rightMotorPin2, OUTPUT);
+pinMode(trigPin, OUTPUT); 
+pinMode(echoPin, INPUT);
+Serial.begin(9600);
+pinMode(sensorPin, INPUT); 
+pinMode(11,OUTPUT);
+dht.begin();
+}
+
+void loop() 
+{
+long duration;
+digitalWrite(trigPin, LOW);
+delayMicroseconds(2); 
+digitalWrite(trigPin, HIGH);
+delayMicroseconds(10);
+digitalWrite(trigPin, LOW);
+
+// Measure pulse duration  
+
+duration= pulseIn(echoPin, HIGH);
+
+
+// Calculate distance (cm)
+ float distance = duration * 0.0342;
+
+// Print distance to serial monitor Serial.print("Distance: "); Serial.println(distance);
+
+if (distance < 20)
+{
+stopMotors(); 
+digitalWrite(11,HIGH); 
+delay(1000); 
+digitalWrite(11,LOW); 
+delay(1000);
+} else moveForward();
+
+int sensorValue = analogRead(sensorPin); // Read the sensor value Serial.print("Environment Value: ");
+Serial.println(sensorValue);
+
+
+if (sensorValue > threshold) { Serial.println("Gas detected!");
+// Add your code here for actions to take when gas is detected
+}	
+delay(1000); // Delay for stability
+
+float h = dht.readHumidity();
+// Read temperature as Celsius (the default)
+float t = dht.readTemperature();
+// Read temperature as Fahrenheit (isFahrenheit = true)
+float f = dht.readTemperature(true);
+
+// Check if any reads failed and exit early (to try again). 
+if (isnan(h) || isnan(t) || isnan(f)) {
+Serial.println(F("Failed to read from DHT sensor!"));
+return;
+}
+// Compute heat index in Fahrenheit (the default)
+float hif = dht.computeHeatIndex(f, h); // Compute heat index in Celsius (isFahreheit = false) 
+float hic =dht.computeHeatIndex(t, h, false);
+Serial.print(F("Humidity: ")); 
+Serial.print(h);
+Serial.print(F("% Temperature: "));
+Serial.print(t);
+Serial.print(F("°C "));
+Serial.print(f);
+Serial.print(F("°F Heat index: "));
+Serial.print(hic);
+Serial.print(F("°C "));
+Serial.print(hif); 
+Serial.println(F("°F"));
+}
+
+
